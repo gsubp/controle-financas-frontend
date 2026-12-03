@@ -24,12 +24,25 @@ npm test        # utilitários (formatação, gráfico, erros, paginação, resu
 npm run lint
 ```
 
-## Build e publicação
+## Publicação
+
+Automática: cada push na `main` (fim de release/hotfix do git flow) roda o workflow
+[Deploy](.github/workflows/deploy.yml) — testes, lint, build e `wrangler deploy`. Também dá para rodar à mão em
+Actions → Deploy → Run workflow. O repo precisa de:
+
+| Onde (Settings → Secrets and variables → Actions) | Nome | Valor |
+|---|---|---|
+| Secret | `CLOUDFLARE_API_TOKEN` | token da Cloudflare (modelo "Edit Cloudflare Workers") |
+| Variable | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare |
+| Variable | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase de produção |
+| Variable | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave publishable de produção |
+
+Sem as variáveis do Supabase o build falha, e nada é publicado. Publicação manual (emergência):
 
 ```bash
 # .env.production.local com a URL e a chave publishable do projeto de PRODUÇÃO
 npm run build                      # gera out/
-npx wrangler@4.170.0 deploy        # publica out/ como arquivos estáticos na Cloudflare (precisa de `npx wrangler login`)
+npx wrangler@4.170.0 deploy        # precisa de `npx wrangler login`
 ```
 
 A chave publishable é pública por definição. Nunca coloque a chave secreta (`sb_secret_...`) em nenhum arquivo deste repo.

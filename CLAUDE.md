@@ -25,8 +25,11 @@ npx vitest run src/lib/resumo.test.ts      # um arquivo
 npm run lint
 npm run build                              # out/ de PRODUÇÃO (lê .env.production.local); só para publicar
 npx wrangler@4.170.0 dev                   # serve out/ como a Cloudflare serve
-npx wrangler@4.170.0 deploy                # publica (wrangler.jsonc só com assets: nenhum código roda no Worker)
+npx wrangler@4.170.0 deploy                # publica à mão (wrangler.jsonc só com assets: nenhum código roda no Worker)
 ```
+
+Publicação normal é automática: push na `main` roda `.github/workflows/deploy.yml` (secret `CLOUDFLARE_API_TOKEN`;
+variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção).
 
 Não há testes de tela: fluxos são conferidos no navegador contra o projeto **dev** do Supabase (nunca produção),
 inclusive em 390 px. Para conferir o site estático no `wrangler dev`, gere o `out/` com as variáveis do dev exportadas
