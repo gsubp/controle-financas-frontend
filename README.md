@@ -36,6 +36,7 @@ Actions → Deploy → Run workflow. O repo precisa de:
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare |
 | Variable | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase de produção |
 | Variable | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave publishable de produção |
+| Variable | `NEXT_PUBLIC_SENTRY_DSN` | DSN do projeto no Sentry (erros do navegador; vazio = desligado) |
 
 Sem as variáveis do Supabase o build falha, e nada é publicado. Publicação manual (emergência):
 
