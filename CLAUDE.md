@@ -29,7 +29,8 @@ npx wrangler@4.170.0 deploy                # publica à mão (wrangler.jsonc só
 ```
 
 Publicação normal é automática: push na `main` roda `.github/workflows/deploy.yml` (secret `CLOUDFLARE_API_TOKEN`;
-variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção).
+variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção
+e `NEXT_PUBLIC_SENTRY_DSN`; secret `SENTRY_AUTH_TOKEN` para os source maps).
 
 Não há testes de tela: fluxos são conferidos no navegador contra o projeto **dev** do Supabase (nunca produção),
 inclusive em 390 px. Para conferir o site estático no `wrangler dev`, gere o `out/` com as variáveis do dev exportadas
@@ -55,6 +56,12 @@ no shell (`set -a; . ./.env.development.local; set +a; npm run build`) — nunca
   colunas (camelCase) e os mesmos textos de categoria (com acento, NFC) do banco.
 - **Dinheiro e datas**: centavos inteiros; `parseValor` converte o texto em pt-BR. Datas `YYYY-MM-DD` são formatadas
   manipulando a string — nunca `new Date('YYYY-MM-DD')` para exibir. `?mes=` aceita 1900–2099 (mesma faixa do banco).
+- **Erros (Sentry)**: `src/instrumentation-client.ts` inicia o `@sentry/browser` com `NEXT_PUBLIC_SENTRY_DSN`; sem DSN
+  (testes) não envia nada. Só erros — sem replay/tracing e sem `sendDefaultPii` (dados financeiros na tela); o projeto
+  no Sentry (`guilherme-6w/controle-financas`) não guarda IP. Só o deploy define `environment=production` e
+  `release=<commit>`; dev e builds locais chegam como `development`. Erros pegos por `error.tsx` não chegam ao handler
+  global: lá se chama `Sentry.captureException`. O build gera `.map` (`productionBrowserSourceMaps`); o deploy injeta
+  debug IDs, envia ao Sentry com `SENTRY_AUTH_TOKEN` e apaga os `.map` antes de publicar.
 - **Visual**: tokens do canvas em `@theme` (`src/app/globals.css`); Inter e Space Grotesk; gráfico em CSS puro
   (`src/app/(app)/_dashboard/`). Sem bibliotecas de gráfico, formulário ou estado. Cópia em português; alvos ≥ 44 px.
 

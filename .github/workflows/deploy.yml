@@ -30,6 +30,21 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+          NEXT_PUBLIC_SENTRY_ENVIRONMENT: production
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+      # Source maps: debug IDs nos .js e envio ao Sentry. Falha aqui não barra o deploy (só deixa a pilha minificada).
+      - name: Source maps para o Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: guilherme-6w
+          SENTRY_PROJECT: controle-financas
+        run: |
+          npx @sentry/cli@3.8.2 sourcemaps inject out/_next/static
+          npx @sentry/cli@3.8.2 sourcemaps upload out/_next/static
+      - name: Tira os .map do site
+        run: find out -name '*.map' -delete
       - run: npx wrangler@4.170.0 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
