@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { formatarDiaMes, formatarMoeda, nomeMes } from '@/lib/formato';
 import { CATEGORIAS, type Lancamento, type Tipo } from '@/lib/tipos';
+import { excluirLancamento } from '@/lib/dados';
+import { ErroDados } from '@/lib/erros';
 import { ChipTipo, ValorAssinado } from '../ChipTipo';
-import { excluirLancamento } from './actions';
 
 type FiltroTipo = 'TODOS' | Tipo;
 
@@ -25,11 +26,20 @@ const Icone = ({ d }: { d: string }) => (
   </svg>
 );
 
-export function ListaLancamentos({ lancamentos, mes }: { lancamentos: Lancamento[]; mes: string }) {
+export function ListaLancamentos({
+  lancamentos,
+  mes,
+  aoMudar,
+}: {
+  lancamentos: Lancamento[];
+  mes: string;
+  aoMudar: () => Promise<void>;
+}) {
   const [tipo, setTipo] = useState<FiltroTipo>('TODOS');
   const [categoria, setCategoria] = useState('TODAS');
   const [busca, setBusca] = useState('');
   const [excluindo, iniciar] = useTransition();
+  const [erro, setErro] = useState<string>();
 
   const termo = busca.trim().toLowerCase();
   const filtrados = lancamentos.filter(
@@ -49,7 +59,16 @@ export function ListaLancamentos({ lancamentos, mes }: { lancamentos: Lancamento
     setBusca('');
   };
   const excluir = (l: Lancamento) => {
-    if (confirm(`Excluir "${l.descricao}"?`)) iniciar(() => excluirLancamento(l.id, mes));
+    if (!confirm(`Excluir "${l.descricao}"?`)) return;
+    iniciar(async () => {
+      try {
+        setErro(undefined);
+        await excluirLancamento(l.id);
+        await aoMudar();
+      } catch (falha) {
+        setErro(falha instanceof ErroDados ? falha.message : 'Não foi possível excluir. Tente de novo.');
+      }
+    });
   };
 
   if (lancamentos.length === 0) {
@@ -118,6 +137,12 @@ export function ListaLancamentos({ lancamentos, mes }: { lancamentos: Lancamento
         ))}
       </section>
 
+      {erro && (
+        <p role="alert" className="rounded-xl bg-despesa-fundo px-3.5 py-2.5 text-sm font-medium text-despesa-texto">
+          {erro}
+        </p>
+      )}
+
       <section aria-label="Lista de lançamentos" aria-busy={excluindo}
         className="rounded-[14px] border border-borda bg-superficie px-6 pb-3 pt-2">
         <div className="overflow-x-auto">
@@ -138,7 +163,7 @@ export function ListaLancamentos({ lancamentos, mes }: { lancamentos: Lancamento
                 <span><ChipTipo tipo={l.tipo} /></span>
                 <ValorAssinado centavos={l.valorCentavos} tipo={l.tipo} />
                 <span className="flex justify-end gap-1">
-                  <Link href={`/lancamentos/${l.id}/editar`} aria-label={`Editar ${l.descricao}`}
+                  <Link href={`/lancamentos/editar?id=${l.id}`} aria-label={`Editar ${l.descricao}`}
                     className="grid size-11 place-items-center rounded-[10px] text-suave hover:bg-ativo hover:text-tinta">
                     <Icone d="m10.5 2.5 3 3L6 13H3v-3z" />
                   </Link>

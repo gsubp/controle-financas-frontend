@@ -1,0 +1,9 @@
+{
+  // Só arquivos estáticos (sem "main"): nenhum código roda no Worker, então não há limite de CPU nem cobrança.
+  "name": "controle-financas",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}
