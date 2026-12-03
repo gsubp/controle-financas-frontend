@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { mesOuAtual, nomeMes, somarMeses } from '@/lib/formato';
+import { supabase } from '@/lib/supabase';
 import { Marca } from '../Marca';
 
 const NAV = [
@@ -19,11 +20,19 @@ const Chevron = ({ d }: { d: string }) => (
 
 export function Cabecalho({ nome }: { nome: string }) {
   const pathname = usePathname();
+  // Com trailingSlash do export estático, '/lancamentos/' é a mesma rota que '/lancamentos'.
+  const rota = pathname.replace(/\/+$/, '') || '/';
   const mes = mesOuAtual(useSearchParams().get('mes') ?? undefined);
-  const comMes = pathname === '/' || pathname === '/lancamentos';
+  const comMes = rota === '/' || rota === '/lancamentos';
   const nomeDoMes = nomeMes(mes);
   const rotuloMes = `${nomeDoMes[0].toUpperCase()}${nomeDoMes.slice(1)} ${mes.slice(0, 4)}`;
-  const ativo = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const ativo = (href: string) => (href === '/' ? rota === '/' : rota.startsWith(href));
+  const router = useRouter();
+  const sair = async () => {
+    // `local` apaga a sessão deste navegador antes de chamar o servidor: sai mesmo sem rede.
+    await supabase.auth.signOut({ scope: 'local' });
+    router.replace('/login');
+  };
 
   return (
     <header className="border-b border-borda bg-superficie">
@@ -68,12 +77,10 @@ export function Cabecalho({ nome }: { nome: string }) {
           </Link>
           <div className="flex items-center gap-1">
             <span className="text-sm text-suave">{nome}</span>
-            <form action="/sair" method="post">
-              <button type="submit"
-                className="h-11 cursor-pointer rounded-[10px] px-3 text-sm font-semibold text-tinta hover:bg-ativo">
-                Sair
-              </button>
-            </form>
+            <button type="button" onClick={sair}
+              className="h-11 cursor-pointer rounded-[10px] px-3 text-sm font-semibold text-tinta hover:bg-ativo">
+              Sair
+            </button>
           </div>
         </div>
       </div>

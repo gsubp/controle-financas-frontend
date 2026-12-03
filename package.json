@@ -1,6 +1,6 @@
 {
   "name": "controle-financas-frontend",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

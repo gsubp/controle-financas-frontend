@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { startTransition, useActionState, useState, type FormEvent } from 'react';
-import { formatarValorCampo, nomeMes } from '@/lib/formato';
-import { CATEGORIAS, type EstadoForm, type Lancamento, type Tipo } from '@/lib/tipos';
-import { salvarLancamento } from './actions';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type FormEvent } from 'react';
+import { salvarLancamento } from '@/lib/dados';
+import { ErroDados } from '@/lib/erros';
+import { formatarValorCampo, hoje, nomeMes, parseValor } from '@/lib/formato';
+import { CATEGORIAS, type Lancamento, type Tipo } from '@/lib/tipos';
 
 const CAMPO = 'h-12 rounded-xl border border-borda-campo bg-superficie px-3.5 text-tinta';
 const ROTULO = 'text-sm font-semibold';
@@ -14,33 +16,51 @@ const ESTILO_TIPO: Record<Tipo, string> = {
   RECEITA: 'border-receita bg-receita-fundo text-receita-texto',
 };
 
-export function FormLancamento({ lancamento, hoje }: { lancamento?: Lancamento; hoje: string }) {
-  const [estado, acao, enviando] = useActionState<EstadoForm, FormData>(salvarLancamento, {});
+export function FormLancamento({ lancamento }: { lancamento?: Lancamento }) {
+  const router = useRouter();
+  // `hoje()` roda no navegador (a área logada só renderiza no cliente), nunca no build.
+  const [diaDeHoje] = useState(hoje);
   const [tipo, setTipo] = useState<Tipo>(lancamento?.tipo ?? 'DESPESA');
   const [categoria, setCategoria] = useState(lancamento?.categoria ?? CATEGORIAS.DESPESA[0]);
-  const [data, setData] = useState(lancamento?.data ?? hoje);
-  const v = estado.valores;
+  const [data, setData] = useState(lancamento?.data ?? diaDeHoje);
+  const [erro, setErro] = useState<string>();
+  const [enviando, setEnviando] = useState(false);
+  // O estado só atualiza no próximo render; a ref barra um segundo clique imediato.
+  const enviandoAgora = useRef(false);
 
   const trocarTipo = (t: Tipo) => {
     setTipo(t);
     setCategoria(CATEGORIAS[t][0]);
   };
-  // Sem <form action>: o React 19 reinicia o form após a action e o <select> controlado volta à opção
-  // inicial na tela (e no próximo envio), enquanto o estado ainda guarda a escolha do usuário.
-  const enviar = (e: FormEvent<HTMLFormElement>) => {
+  // Envio por onSubmit (sem <form action>): os campos e a categoria escolhida ficam como estão após um erro.
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (enviandoAgora.current) return;
     const fd = new FormData(e.currentTarget);
-    startTransition(() => acao(fd));
+    const valorCentavos = parseValor(String(fd.get('valor') ?? ''));
+    if (valorCentavos === null) {
+      setErro('Informe um valor maior que zero, como 1.234,56.');
+      return;
+    }
+    enviandoAgora.current = true;
+    setEnviando(true);
+    setErro(undefined);
+    try {
+      const descricao = String(fd.get('descricao') ?? '').trim();
+      await salvarLancamento({ tipo, descricao, categoria, valorCentavos, data }, lancamento?.id);
+      router.push(`/lancamentos?mes=${data.slice(0, 7)}`);
+    } catch (falha) {
+      setErro(falha instanceof ErroDados ? falha.message : 'Não foi possível salvar. Tente de novo.');
+      enviandoAgora.current = false;
+      setEnviando(false);
+    }
   };
   const mesDaData = /^\d{4}-\d{2}/.test(data) ? data.slice(0, 7) : null;
-  const voltar = `/lancamentos?mes=${(lancamento?.data ?? hoje).slice(0, 7)}`;
+  const voltar = `/lancamentos?mes=${(lancamento?.data ?? diaDeHoje).slice(0, 7)}`;
 
   return (
     <form onSubmit={enviar}
       className="mx-auto flex w-full max-w-[560px] flex-col gap-[22px] rounded-2xl border border-borda bg-superficie px-6 py-7 sm:px-8">
-      <input type="hidden" name="id" value={lancamento?.id ?? ''} />
-      <input type="hidden" name="tipo" value={tipo} />
-
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight">
           {lancamento ? 'Editar lançamento' : 'Novo lançamento'}
@@ -76,7 +96,7 @@ export function FormLancamento({ lancamento, hoje }: { lancamento?: Lancamento; 
         <div className="flex h-16 items-center gap-2.5 rounded-xl border border-borda-campo px-4 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-receita">
           <span className="font-display text-xl font-medium text-suave">R$</span>
           <input id="valor" name="valor" inputMode="decimal" placeholder="0,00" required autoComplete="off"
-            defaultValue={v?.valor ?? (lancamento ? formatarValorCampo(lancamento.valorCentavos) : '')}
+            defaultValue={lancamento ? formatarValorCampo(lancamento.valorCentavos) : ''}
             className="h-full min-w-0 flex-1 bg-transparent font-display text-[30px] font-semibold text-tinta outline-none" />
         </div>
         <span className="text-[13px] text-suave">
@@ -92,7 +112,7 @@ export function FormLancamento({ lancamento, hoje }: { lancamento?: Lancamento; 
         </label>
         <input id="descricao" name="descricao" required maxLength={120}
           placeholder={tipo === 'DESPESA' ? 'Ex.: Supermercado' : 'Ex.: Salário de novembro'}
-          defaultValue={v?.descricao ?? lancamento?.descricao ?? ''} className={CAMPO} />
+          defaultValue={lancamento?.descricao ?? ''} className={CAMPO} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -115,9 +135,9 @@ export function FormLancamento({ lancamento, hoje }: { lancamento?: Lancamento; 
         </div>
       </div>
 
-      {estado.erro && (
+      {erro && (
         <p role="alert" className="rounded-xl bg-despesa-fundo px-3.5 py-2.5 text-sm font-medium text-despesa-texto">
-          {estado.erro}
+          {erro}
         </p>
       )}
 
