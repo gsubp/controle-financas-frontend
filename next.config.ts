@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
+  // .map gerados para o deploy enviar ao Sentry; o workflow apaga do out/ antes de publicar.
+  productionBrowserSourceMaps: true,
   turbopack: {
     rules: {
       "*.css": {
