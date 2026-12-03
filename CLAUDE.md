@@ -57,8 +57,9 @@ no shell (`set -a; . ./.env.development.local; set +a; npm run build`) — nunca
 - **Dinheiro e datas**: centavos inteiros; `parseValor` converte o texto em pt-BR. Datas `YYYY-MM-DD` são formatadas
   manipulando a string — nunca `new Date('YYYY-MM-DD')` para exibir. `?mes=` aceita 1900–2099 (mesma faixa do banco).
 - **Erros (Sentry)**: `src/instrumentation-client.ts` inicia o `@sentry/browser` com `NEXT_PUBLIC_SENTRY_DSN`; sem DSN
-  (testes) não envia nada. Só erros — sem replay/tracing e sem `sendDefaultPii` (dados financeiros na tela); o projeto
-  no Sentry (`guilherme-6w/controle-financas`) não guarda IP. Só o deploy define `environment=production` e
+  (testes) não envia nada. Só erros — sem replay/tracing (dados financeiros na tela) e com
+  `dataCollection.userInfo: false` (sem IP nem localização; `sendDefaultPii` não vale mais no SDK 11); o projeto no
+  Sentry (`guilherme-6w/controle-financas`) também não guarda IP. Só o deploy define `environment=production` e
   `release=<commit>`; dev e builds locais chegam como `development`. Erros pegos por `error.tsx` não chegam ao handler
   global: lá se chama `Sentry.captureException`. O build gera `.map` (`productionBrowserSourceMaps`); o deploy injeta
   debug IDs, envia ao Sentry com `SENTRY_AUTH_TOKEN` e apaga os `.map` antes de publicar.
