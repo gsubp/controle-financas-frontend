@@ -35,7 +35,7 @@ export function FormAuth({ modo }: { modo: 'login' | 'cadastro' }) {
   }
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-5">
+    <form onSubmit={enviar} method="post" className="flex flex-col gap-5">
       <h1 className="font-display text-2xl font-semibold tracking-tight">{cadastro ? 'Criar conta' : 'Entrar'}</h1>
 
       {cadastro && (

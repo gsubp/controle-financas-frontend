@@ -1,4 +1,4 @@
-import { ErroDados, mensagemErroBanco } from './erros';
+import { ErroDados, mensagemErroBanco, SESSAO_EXPIRADA } from './erros';
 import { somarMeses } from './formato';
 import { montarResumo } from './resumo';
 import { supabase } from './supabase';
@@ -10,8 +10,13 @@ export type NovoLancamento = Pick<Lancamento, 'tipo' | 'descricao' | 'categoria'
 const COLUNAS = 'id, tipo, descricao, categoria, valorCentavos, data, criadoEm';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function falhar(erro: { code?: string; message?: string }): never {
-  throw new ErroDados(mensagemErroBanco(erro));
+const NAO_CARREGOU = 'Não foi possível carregar os dados. Tente de novo.';
+
+/** Sessão expirada encerra a sessão local: o `onAuthStateChange` leva o layout ao /login. */
+function falhar(erro: { code?: string; message?: string }, reserva?: string): never {
+  const mensagem = mensagemErroBanco(erro, reserva);
+  if (mensagem === SESSAO_EXPIRADA) void supabase.auth.signOut({ scope: 'local' });
+  throw new ErroDados(mensagem);
 }
 
 /** A Data API devolve no máximo 1000 linhas por requisição: pede página a página até vir uma incompleta. */
@@ -36,7 +41,7 @@ export function lancamentosEntre(inicio: string, fim: string): Promise<Lancament
       .order('criadoEm', { ascending: false })
       .order('id')
       .range(de, ate);
-    if (error) falhar(error);
+    if (error) falhar(error, NAO_CARREGOU);
     return data as Lancamento[];
   });
 }
@@ -54,7 +59,7 @@ export async function carregarResumo(mes: string): Promise<Resumo> {
 export async function buscarLancamento(id: string): Promise<Lancamento | null> {
   if (!UUID.test(id)) return null;
   const { data, error } = await supabase.from('Lancamento').select(COLUNAS).eq('id', id).maybeSingle();
-  if (error) falhar(error);
+  if (error) falhar(error, NAO_CARREGOU);
   return data as Lancamento | null;
 }
 

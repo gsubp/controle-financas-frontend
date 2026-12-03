@@ -28,11 +28,13 @@ const RESTRICOES: Record<string, string> = {
   descricao_tamanho: 'Informe a descrição (até 120 caracteres)',
 };
 
-export function mensagemErroBanco(erro: ErroSupabase): string {
-  if (erro?.code === '42501' || erro?.code === 'PGRST301') return 'Sessão expirada, entre de novo';
+export const SESSAO_EXPIRADA = 'Sessão expirada, entre de novo';
+
+export function mensagemErroBanco(erro: ErroSupabase, reserva = 'Não foi possível salvar. Tente de novo.'): string {
+  if (erro?.code && ['42501', 'PGRST301', 'PGRST303'].includes(erro.code)) return SESSAO_EXPIRADA;
   if (erro?.code === '23514') {
     const restricao = Object.keys(RESTRICOES).find((nome) => erro.message?.includes(`"${nome}"`));
     if (restricao) return RESTRICOES[restricao];
   }
-  return 'Não foi possível salvar. Tente de novo.';
+  return reserva;
 }

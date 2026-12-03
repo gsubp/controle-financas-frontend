@@ -23,13 +23,14 @@ npm run dev                                # usa .env.development.local (projeto
 npm test                                   # Vitest (src/lib); vitest.config.ts injeta env falsa para o createClient
 npx vitest run src/lib/resumo.test.ts      # um arquivo
 npm run lint
-npm run build                              # out/; precisa das NEXT_PUBLIC_* no ambiente (.env.production.local)
+npm run build                              # out/ de PRODUÇÃO (lê .env.production.local); só para publicar
 npx wrangler@4.170.0 dev                   # serve out/ como a Cloudflare serve
 npx wrangler@4.170.0 deploy                # publica (wrangler.jsonc só com assets: nenhum código roda no Worker)
 ```
 
 Não há testes de tela: fluxos são conferidos no navegador contra o projeto **dev** do Supabase (nunca produção),
-inclusive em 390 px. As portas 3000/3333 podem estar ocupadas por outros projetos do usuário: use outra porta.
+inclusive em 390 px. Para conferir o site estático no `wrangler dev`, gere o `out/` com as variáveis do dev exportadas
+no shell (`set -a; . ./.env.development.local; set +a; npm run build`) — nunca sirva localmente um build de produção. As portas 3000/3333 podem estar ocupadas por outros projetos do usuário: use outra porta.
 
 ## Arquitetura e convenções que atravessam arquivos
 

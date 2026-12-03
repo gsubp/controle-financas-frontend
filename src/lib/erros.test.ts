@@ -32,7 +32,14 @@ describe('mensagemErroBanco', () => {
   it('trata sessão expirada e o resto', () => {
     expect(mensagemErroBanco({ code: '42501', message: 'permission denied' })).toBe('Sessão expirada, entre de novo');
     expect(mensagemErroBanco({ code: 'PGRST301', message: 'JWT expired' })).toBe('Sessão expirada, entre de novo');
+    expect(mensagemErroBanco({ code: 'PGRST303', message: 'JWT expired' })).toBe('Sessão expirada, entre de novo');
     expect(mensagemErroBanco({ code: '08006', message: 'falha' })).toBe('Não foi possível salvar. Tente de novo.');
     expect(mensagemErroBanco(null)).toBe('Não foi possível salvar. Tente de novo.');
+  });
+
+  it('usa a mensagem de reserva que a chamada passar', () => {
+    expect(mensagemErroBanco({ code: '08006' }, 'Não foi possível carregar os dados. Tente de novo.')).toBe(
+      'Não foi possível carregar os dados. Tente de novo.',
+    );
   });
 });

@@ -29,7 +29,8 @@ export function Cabecalho({ nome }: { nome: string }) {
   const ativo = (href: string) => (href === '/' ? rota === '/' : rota.startsWith(href));
   const router = useRouter();
   const sair = async () => {
-    await supabase.auth.signOut();
+    // `local` apaga a sessão deste navegador antes de chamar o servidor: sai mesmo sem rede.
+    await supabase.auth.signOut({ scope: 'local' });
     router.replace('/login');
   };
 
