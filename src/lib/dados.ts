@@ -1,7 +1,8 @@
 import { ErroDados, mensagemErroBanco } from './erros';
 import { somarMeses } from './formato';
+import { montarResumo } from './resumo';
 import { supabase } from './supabase';
-import type { Lancamento } from './tipos';
+import type { Lancamento, Resumo } from './tipos';
 
 /** Campos que o usuário edita; `usuarioId` nunca é enviado (o banco usa o do token). */
 export type NovoLancamento = Pick<Lancamento, 'tipo' | 'descricao' | 'categoria' | 'valorCentavos' | 'data'>;
@@ -42,6 +43,11 @@ export function lancamentosEntre(inicio: string, fim: string): Promise<Lancament
 
 export function listarLancamentos(mes: string): Promise<Lancamento[]> {
   return lancamentosEntre(`${mes}-01`, `${somarMeses(mes, 1)}-01`);
+}
+
+/** Resumo do mês calculado no navegador sobre a janela de 6 meses (do 5º mês anterior até `mes`). */
+export async function carregarResumo(mes: string): Promise<Resumo> {
+  return montarResumo(mes, await lancamentosEntre(`${somarMeses(mes, -5)}-01`, `${somarMeses(mes, 1)}-01`));
 }
 
 /** `null` se o id for malformado, não existir ou for de outro usuário (o RLS esconde). */
