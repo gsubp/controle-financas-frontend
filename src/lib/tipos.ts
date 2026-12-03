@@ -12,6 +12,7 @@ export type Lancamento = {
   categoria: string;
   valorCentavos: number;
   data: string;
+  criadoEm: string;
 };
 
 export type Resumo = {
