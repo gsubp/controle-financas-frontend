@@ -2,59 +2,60 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Web do Controle de Finanças (projeto pessoal): login/cadastro, lançamentos de receitas e despesas e dashboard do mês.
-Next.js **16.4** (App Router, Turbopack) + React 19 + Tailwind 4. Consome a API
-[controle-financas](https://github.com/gsubp/controle-financas) (Nest), que é a fonte de verdade do contrato e do design
-(`docs/superpowers/specs/2026-11-24-controle-financas-design.md` naquele repo). Plano deste repo em `docs/superpowers/plans/`.
+Site do Controle de Finanças (projeto pessoal): login/cadastro, lançamentos de receitas e despesas e dashboard do mês.
+Next.js **16.4** exportado como site estático (`output: 'export'` → `out/`), React 19, Tailwind 4, `@supabase/supabase-js`.
+Não há servidor: o navegador usa o Supabase Auth e a Data API do Supabase direto, com a chave publishable. A garantia
+de isolamento entre usuários é o **banco** (RLS + permissões por coluna + constraints), no repo
+[controle-financas](https://github.com/gsubp/controle-financas), que também guarda o design
+(`docs/superpowers/specs/2026-12-03-supabase-estatico-design.md`). Plano deste repo: `docs/superpowers/plans/`.
 
 **Next 16 tem mudanças incompatíveis com versões anteriores** (ver `AGENTS.md`, regenerado pelo `next dev`): consulte
-`node_modules/next/dist/docs/` antes de usar uma API do Next. Pontos que já pegaram aqui: o middleware se chama
-`src/proxy.ts`; `params`, `searchParams` e `cookies()` são assíncronos; `PageProps`/`LayoutProps` são tipos globais
-gerados pelo `next build`/`next dev` (um `tsc` num clone novo reclama deles até um dos dois rodar); `error.tsx` recebe
-`retry`. `cacheComponents` está **desligado** de propósito em `next.config.ts` — todas as telas são por usuário e dinâmicas.
+`node_modules/next/dist/docs/` antes de usar uma API do Next. Em export estático não existem Route Handlers, Server
+Actions, `proxy.ts`, `cookies()` nem rotas dinâmicas sem `generateStaticParams` — por isso a edição é
+`/lancamentos/editar?id=`.
 
 ## Comandos
 
-Node **22.12** (`.nvmrc`): rode `nvm use` antes de qualquer `npm`/`npx`. A API precisa estar rodando (padrão
-`http://localhost:3333`; outro endereço vai em `API_URL` no `.env.local`, modelo em `.env.example`).
+Node **22.12** (`.nvmrc`): rode `nvm use` antes de `npm`/`npx`.
 
 ```bash
-npm run dev                          # http://localhost:3000
-npm run build && npm run lint
-npm test                             # Vitest: só os utilitários de src/lib
-npx vitest run src/lib/formato.test.ts   # um arquivo
+npm run dev                                # usa .env.development.local (projeto Supabase DEV)
+npm test                                   # Vitest (src/lib); vitest.config.ts injeta env falsa para o createClient
+npx vitest run src/lib/resumo.test.ts      # um arquivo
+npm run lint
+npm run build                              # out/; precisa das NEXT_PUBLIC_* no ambiente (.env.production.local)
+npx wrangler@4.170.0 dev                   # serve out/ como a Cloudflare serve
+npx wrangler@4.170.0 deploy                # publica (wrangler.jsonc só com assets: nenhum código roda no Worker)
 ```
 
-Não há testes de tela: fluxos (login, formulário, filtros, dashboard) são conferidos no navegador com a API local,
-inclusive em 390 px de largura.
+Não há testes de tela: fluxos são conferidos no navegador contra o projeto **dev** do Supabase (nunca produção),
+inclusive em 390 px. As portas 3000/3333 podem estar ocupadas por outros projetos do usuário: use outra porta.
 
 ## Arquitetura e convenções que atravessam arquivos
 
-- **O navegador nunca fala com a API.** O JWT fica no cookie httpOnly `sessao` (`src/lib/sessao.ts`); Server Components
-  e Server Actions chamam a API por `api<T>()` (`src/lib/api.ts`), que injeta o Bearer, usa `cache: 'no-store'` e lança
-  `ErroApi(status, mensagem da API)`. Não crie `NEXT_PUBLIC_*` nem chamadas `fetch` do cliente para a API.
-- **Sessão recusada (401 com token)**: `api()` chama `encerrarSessao()`. Numa Server Action ela apaga o cookie e manda
-  para `/login`; num Server Component (onde alterar cookie lança) ela redireciona para a rota `/sair`, que apaga o cookie.
-  Não troque isso por `redirect('/sair')` dentro de action: o Next pré-renderiza o destino com o cookie antigo e entra em
-  ciclo. `/sair` responde `Location: /login` relativo para funcionar atrás de proxy reverso.
-- **`src/proxy.ts`** só faz o portão de navegação (sem cookie não vazio → `/login`; logado em `/login`/`/cadastro` → `/`);
-  a autorização de verdade é da API.
-- **Server Actions** (`actions.ts` em cada grupo): o `catch` trata só `ErroApi` e relança o resto (o `redirect()` do Next
-  funciona lançando); devolvem `EstadoForm = { erro?, valores? }` (`src/lib/tipos.ts`) para repor o que foi digitado.
-- **Formulário de lançamento envia por `onSubmit` + `startTransition`**, não por `<form action>`: o React 19 reinicia o
-  form após a action e o `<select>` controlado de categoria voltava ao padrão, gravando a categoria errada.
-- **Dinheiro e datas**: valores em centavos inteiros como na API; `parseValor` (`src/lib/formato.ts`) converte o texto
-  digitado em pt-BR. Datas chegam como `YYYY-MM-DD` e são formatadas manipulando a string — nunca `new Date('YYYY-MM-DD')`
-  para exibir (desloca o dia em -03). "Hoje" e "mês atual" usam America/Sao_Paulo. `?mes=` inválido (ou fora de
-  1900–2099, mesma faixa da API) cai no mês atual via `mesOuAtual`.
-- **Contrato duplicado**: `Lancamento`, `Resumo` e `CATEGORIAS` em `src/lib/tipos.ts` espelham a API — mude os dois juntos.
-- **Visual**: tokens de cor do canvas aprovado em `@theme` (`src/app/globals.css`: `fundo`, `tinta`, `suave`, `receita*`,
-  `despesa*`…); Inter (`font-sans`) e Space Grotesk (`font-display`). Gráfico do dashboard é CSS puro
-  (`src/app/(app)/_dashboard/`), escala em `src/lib/grafico.ts`. Sem bibliotecas de gráfico, formulário ou estado.
-  Cópia em português; alvos de toque ≥ 44 px; telas cabem em 390 px (tabelas rolam dentro do card).
+- **Sessão** (`src/lib/useSessao.ts`): `getSession` + `onAuthStateChange` do supabase-js (sessão no navegador, renovação
+  automática, logout em outra aba propaga). O layout `(app)` só renderiza com sessão e manda para `/login` sem ela; o
+  layout `(auth)` manda logado para `/`. Isso é navegação — segurança é o RLS.
+- **Tudo da área logada renderiza só no cliente** (o layout devolve `null` sem sessão, inclusive no build). Por isso
+  `hoje()`/`mesOuAtual()` rodam no navegador; nunca os chame no topo de módulo. Quem usa `useSearchParams` fica dentro de
+  `<Suspense>`; os `page.tsx` continuam server components só para exportar `metadata`.
+- **Dados** (`src/lib/dados.ts`): toda leitura/escrita passa por aqui. Nunca envie `usuarioId` (o banco preenche pelo
+  token e recusa a coluna). A Data API devolve no máximo 1000 linhas por requisição: listas usam `buscarTodas` (pagina).
+  Erros do Supabase viram `ErroDados` com mensagem em português (`src/lib/erros.ts`), que traduz os **nomes das
+  constraints** do banco — renomear uma constraint lá quebra a mensagem aqui.
+- **Resumo** (`src/lib/resumo.ts`): `montarResumo` é função pura (porte da API v1, mesmos testes); `carregarResumo`
+  busca a janela de 6 meses e chama ela.
+- **Formulário de lançamento** envia por `onSubmit` (sem `<form action>`, que no React 19 reinicia o form e fazia o
+  `<select>` de categoria voltar ao padrão) e barra clique duplo com `useRef`.
+- **Contrato espelhado do banco**: `Lancamento`, `Resumo` e `CATEGORIAS` (`src/lib/tipos.ts`) usam os mesmos nomes de
+  colunas (camelCase) e os mesmos textos de categoria (com acento, NFC) do banco.
+- **Dinheiro e datas**: centavos inteiros; `parseValor` converte o texto em pt-BR. Datas `YYYY-MM-DD` são formatadas
+  manipulando a string — nunca `new Date('YYYY-MM-DD')` para exibir. `?mes=` aceita 1900–2099 (mesma faixa do banco).
+- **Visual**: tokens do canvas em `@theme` (`src/app/globals.css`); Inter e Space Grotesk; gráfico em CSS puro
+  (`src/app/(app)/_dashboard/`). Sem bibliotecas de gráfico, formulário ou estado. Cópia em português; alvos ≥ 44 px.
 
 ## Versionamento
 
 Git flow (`main` = produção, `develop` = integração, prefixos `feature/`, `bugfix/`, `release/`, `hotfix/`, tags `v*`).
-Cada mudança vai num branch do git flow com PR para `develop` (hotfix: para `main`) via `gh`, descrição em português
-(O que foi feito / Por quê / Como testar). Commits em português no formato `tipo: descrição`. Remote via SSH.
+Cada mudança num branch do git flow com PR para `develop` (hotfix: para `main`) via `gh`, descrição em português
+(O que foi feito / Por quê / Como testar). Commits em português `tipo: descrição`. Remote via SSH.

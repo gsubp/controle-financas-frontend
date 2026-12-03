@@ -20,11 +20,13 @@ const Chevron = ({ d }: { d: string }) => (
 
 export function Cabecalho({ nome }: { nome: string }) {
   const pathname = usePathname();
+  // Com trailingSlash do export estático, '/lancamentos/' é a mesma rota que '/lancamentos'.
+  const rota = pathname.replace(/\/+$/, '') || '/';
   const mes = mesOuAtual(useSearchParams().get('mes') ?? undefined);
-  const comMes = pathname === '/' || pathname === '/lancamentos';
+  const comMes = rota === '/' || rota === '/lancamentos';
   const nomeDoMes = nomeMes(mes);
   const rotuloMes = `${nomeDoMes[0].toUpperCase()}${nomeDoMes.slice(1)} ${mes.slice(0, 4)}`;
-  const ativo = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const ativo = (href: string) => (href === '/' ? rota === '/' : rota.startsWith(href));
   const router = useRouter();
   const sair = async () => {
     await supabase.auth.signOut();
