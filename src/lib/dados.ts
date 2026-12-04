@@ -50,9 +50,20 @@ export function listarLancamentos(mes: string): Promise<Lancamento[]> {
   return lancamentosEntre(`${mes}-01`, `${somarMeses(mes, 1)}-01`);
 }
 
-/** Resumo do mês calculado no navegador sobre a janela de 6 meses (do 5º mês anterior até `mes`). */
+/** Saldo (receitas − despesas) de tudo antes de `dia`, somado no banco (o RLS restringe ao usuário). */
+async function saldoAntes(dia: string): Promise<number> {
+  const { data, error } = await supabase.rpc('saldo_antes', { dia });
+  if (error) falhar(error, NAO_CARREGOU);
+  return Number(data);
+}
+
+/** Resumo do mês calculado no navegador sobre a janela de 6 meses (do 5º mês anterior até `mes`) + o saldo anterior. */
 export async function carregarResumo(mes: string): Promise<Resumo> {
-  return montarResumo(mes, await lancamentosEntre(`${somarMeses(mes, -5)}-01`, `${somarMeses(mes, 1)}-01`));
+  const [lancamentos, saldoAnterior] = await Promise.all([
+    lancamentosEntre(`${somarMeses(mes, -5)}-01`, `${somarMeses(mes, 1)}-01`),
+    saldoAntes(`${mes}-01`),
+  ]);
+  return montarResumo(mes, lancamentos, saldoAnterior);
 }
 
 /** `null` se o id for malformado, não existir ou for de outro usuário (o RLS esconde). */

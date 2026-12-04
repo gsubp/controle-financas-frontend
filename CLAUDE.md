@@ -19,11 +19,11 @@ Actions, `proxy.ts`, `cookies()` nem rotas dinâmicas sem `generateStaticParams`
 Node **22.12** (`.nvmrc`): rode `nvm use` antes de `npm`/`npx`.
 
 ```bash
-npm run dev                                # usa .env.development.local (projeto Supabase DEV)
+npm run dev                                # usa .env.local (o único projeto Supabase, o de produção)
 npm test                                   # Vitest (src/lib); vitest.config.ts injeta env falsa para o createClient
 npx vitest run src/lib/resumo.test.ts      # um arquivo
 npm run lint
-npm run build                              # out/ de PRODUÇÃO (lê .env.production.local); só para publicar
+npm run build                              # out/ (lê .env.local)
 npx wrangler@4.170.0 dev                   # serve out/ como a Cloudflare serve
 npx wrangler@4.170.0 deploy                # publica à mão (wrangler.jsonc só com assets: nenhum código roda no Worker)
 ```
@@ -32,9 +32,10 @@ Publicação normal é automática: push na `main` roda `.github/workflows/deplo
 variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção
 e `NEXT_PUBLIC_SENTRY_DSN`; secret `SENTRY_AUTH_TOKEN` para os source maps).
 
-Não há testes de tela: fluxos são conferidos no navegador contra o projeto **dev** do Supabase (nunca produção),
-inclusive em 390 px. Para conferir o site estático no `wrangler dev`, gere o `out/` com as variáveis do dev exportadas
-no shell (`set -a; . ./.env.development.local; set +a; npm run build`) — nunca sirva localmente um build de produção. As portas 3000/3333 podem estar ocupadas por outros projetos do usuário: use outra porta.
+Não há testes de tela: fluxos são conferidos no navegador, inclusive em 390 px. **Não há projeto dev do Supabase**
+(a conta grátis tem 2 projetos e o outro é do lista-compras): confira contra produção só com contas de teste
+**`@teste.dev`**, apagadas no fim (no repo do banco), nunca com a conta real do usuário. Para conferir o site estático,
+`npm run build` e `npx wrangler@4.170.0 dev`. As portas 3000/3333 podem estar ocupadas por outros projetos do usuário: use outra porta.
 
 ## Arquitetura e convenções que atravessam arquivos
 
@@ -49,7 +50,8 @@ no shell (`set -a; . ./.env.development.local; set +a; npm run build`) — nunca
   Erros do Supabase viram `ErroDados` com mensagem em português (`src/lib/erros.ts`), que traduz os **nomes das
   constraints** do banco — renomear uma constraint lá quebra a mensagem aqui.
 - **Resumo** (`src/lib/resumo.ts`): `montarResumo` é função pura (porte da API v1, mesmos testes); `carregarResumo`
-  busca a janela de 6 meses e chama ela.
+  busca a janela de 6 meses e, em paralelo, o saldo de tudo antes do mês (`rpc('saldo_antes')`, função do banco), e
+  chama ela. O cartão "Saldo" mostra saldo anterior + resultado do mês; os demais números são só do mês.
 - **Formulário de lançamento** envia por `onSubmit` (sem `<form action>`, que no React 19 reinicia o form e fazia o
   `<select>` de categoria voltar ao padrão) e barra clique duplo com `useRef`.
 - **Contrato espelhado do banco**: `Lancamento`, `Resumo` e `CATEGORIAS` (`src/lib/tipos.ts`) usam os mesmos nomes de
