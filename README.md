@@ -7,13 +7,13 @@ banco (RLS), no repo [controle-financas](https://github.com/gsubp/controle-finan
 
 ## Rodando localmente
 
-Requisitos: Node 22.12 (`.nvmrc`) e um projeto Supabase com as migrações do repo do banco aplicadas (use o projeto de
-**desenvolvimento**, nunca o de produção).
+Requisitos: Node 22.12 (`.nvmrc`) e o projeto Supabase com as migrações do repo do banco aplicadas. Só existe o projeto
+de produção: no navegador, teste com contas `@teste.dev` e apague-as depois.
 
 ```bash
 nvm use
 npm install
-cp .env.example .env.development.local   # URL e chave publishable do projeto Supabase de desenvolvimento
+cp .env.example .env.local               # URL e chave publishable do projeto Supabase
 npm run dev                              # http://localhost:3000
 ```
 
@@ -42,7 +42,7 @@ Actions → Deploy → Run workflow. O repo precisa de:
 Sem as variáveis do Supabase o build falha, e nada é publicado. Publicação manual (emergência):
 
 ```bash
-# .env.production.local com a URL e a chave publishable do projeto de PRODUÇÃO
+# .env.local com a URL e a chave publishable do projeto Supabase
 npm run build                      # gera out/
 npx wrangler@4.170.0 deploy        # precisa de `npx wrangler login`
 ```
