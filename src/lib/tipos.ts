@@ -16,9 +16,12 @@ export type Resumo = {
   mes: string;
   receitasCentavos: number;
   despesasCentavos: number;
+  /** Resultado do mês (receitas − despesas). */
   saldoCentavos: number;
+  /** Saldo acumulado de tudo antes do mês; somado ao `saldoCentavos` dá o saldo levado adiante. */
+  saldoAnteriorCentavos: number;
   taxaPoupanca: number | null;
-  variacao: { receitas: number | null; despesas: number | null; saldo: number | null };
+  variacao: { receitas: number | null; despesas: number | null };
   historico: { mes: string; receitasCentavos: number; despesasCentavos: number }[];
   porCategoria: { categoria: string; totalCentavos: number; percentual: number }[];
   recentes: Lancamento[];

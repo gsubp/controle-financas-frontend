@@ -16,13 +16,19 @@ const Marcador = ({ cor }: { cor: string }) => <span className={`size-2.5 rounde
 export function Cartoes({ resumo, mesAnterior }: { resumo: Resumo; mesAnterior: string }) {
   const anterior = nomeMes(mesAnterior);
   const taxa = resumo.taxaPoupanca;
+  const { saldoAnteriorCentavos: saldoAnterior, saldoCentavos: doMes } = resumo;
 
   return (
     <section aria-label="Resumo do mês" className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
       <div className="flex flex-col gap-2.5 rounded-[14px] bg-tinta px-[22px] py-5 text-white">
-        <span className="text-sm font-medium text-suave-escuro">Saldo do mês</span>
-        <span className={VALOR}>{moedaComSinal(resumo.saldoCentavos)}</span>
-        <span className="text-[13px] text-suave-escuro">{textoVariacao(resumo.variacao.saldo, anterior)}</span>
+        <span className="text-sm font-medium text-suave-escuro">Saldo</span>
+        <span className={VALOR}>{moedaComSinal(saldoAnterior + doMes)}</span>
+        <span className="text-[13px] text-suave-escuro">
+          {/* Espaço antes do <br>: o leitor de tela lê as duas linhas como uma frase. */}
+          {moedaComSinal(saldoAnterior)} até {anterior}{' '}
+          <br />
+          {doMes < 0 ? '−' : '+'} {formatarMoeda(Math.abs(doMes))} em {nomeMes(resumo.mes)}
+        </span>
       </div>
 
       <div className={CARTAO}>
