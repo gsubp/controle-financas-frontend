@@ -28,6 +28,10 @@ npx wrangler@4.170.0 dev                   # serve out/ como a Cloudflare serve
 npx wrangler@4.170.0 deploy                # publica à mão (wrangler.jsonc só com assets: nenhum código roda no Worker)
 ```
 
+Variáveis locais só no `.env.local` (fora do git; modelo em `.env.example`): URL e chave publishable de produção, sem
+`NEXT_PUBLIC_SENTRY_DSN` para o dev não mandar erros ao Sentry. Não crie `.env.development.local` nem
+`.env.production.local`: o Next lê esses antes do `.env.local` (no dev e no build) e um valor velho lá ganharia.
+
 Publicação normal é automática: push na `main` roda `.github/workflows/deploy.yml` (secret `CLOUDFLARE_API_TOKEN`;
 variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção
 e `NEXT_PUBLIC_SENTRY_DSN`; secret `SENTRY_AUTH_TOKEN` para os source maps).
