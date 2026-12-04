@@ -9,8 +9,11 @@ const variacao = (atual: number, anterior: number) =>
 // 'YYYY-MM-DD' e os timestamps ISO do Supabase ordenam corretamente como texto.
 const decrescente = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
-/** Resumo de `mes` a partir dos lançamentos da janela de 6 meses; ignora o que estiver fora dela. Porte da API v1. */
-export function montarResumo(mes: string, lancamentos: Lancamento[]): Resumo {
+/**
+ * Resumo de `mes` a partir dos lançamentos da janela de 6 meses; ignora o que estiver fora dela. Porte da API v1.
+ * `saldoAnteriorCentavos` é o saldo de tudo antes do mês (vem do banco), só repassado.
+ */
+export function montarResumo(mes: string, lancamentos: Lancamento[], saldoAnteriorCentavos = 0): Resumo {
   const historico: TotaisMes[] = [-5, -4, -3, -2, -1, 0].map((n) => ({
     mes: somarMeses(mes, n),
     receitasCentavos: 0,
@@ -38,11 +41,11 @@ export function montarResumo(mes: string, lancamentos: Lancamento[]): Resumo {
     receitasCentavos: atual.receitasCentavos,
     despesasCentavos: atual.despesasCentavos,
     saldoCentavos: saldo,
+    saldoAnteriorCentavos,
     taxaPoupanca: atual.receitasCentavos === 0 ? null : umaCasa((saldo / atual.receitasCentavos) * 100),
     variacao: {
       receitas: variacao(atual.receitasCentavos, anterior.receitasCentavos),
       despesas: variacao(atual.despesasCentavos, anterior.despesasCentavos),
-      saldo: variacao(saldo, anterior.receitasCentavos - anterior.despesasCentavos),
     },
     historico,
     porCategoria: [...porCategoria]

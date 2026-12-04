@@ -52,7 +52,7 @@ describe('montarResumo', () => {
     expect(r.saldoCentavos).toBe(448952);
     expect(r.taxaPoupanca).toBe(43);
     expect(r.quantidade).toBe(17);
-    expect(r.variacao).toEqual({ receitas: 3.4, despesas: -13.8, saldo: 40.5 });
+    expect(r.variacao).toEqual({ receitas: 3.4, despesas: -13.8 });
   });
 
   it('monta o histórico de 6 meses terminando no mês pedido', () => {
@@ -99,8 +99,9 @@ describe('montarResumo', () => {
       receitasCentavos: 0,
       despesasCentavos: 0,
       saldoCentavos: 0,
+      saldoAnteriorCentavos: 0,
       taxaPoupanca: null,
-      variacao: { receitas: null, despesas: null, saldo: null },
+      variacao: { receitas: null, despesas: null },
       historico: ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((mes) => ({
         mes,
         receitasCentavos: 0,
@@ -112,13 +113,11 @@ describe('montarResumo', () => {
     });
   });
 
-  it('variação do saldo sobre saldo anterior negativo', () => {
-    const r = montarResumo('2026-11', [
-      R('Salário', 'Salário', 10000, '2026-10-05'),
-      D('Aluguel', 'Moradia', 20000, '2026-10-06'),
-      R('Salário', 'Salário', 5000, '2026-11-05'),
-    ]);
-    expect(r.variacao.saldo).toBe(150);
+  it('leva o saldo anterior sem misturar no resultado do mês', () => {
+    const r = montarResumo('2026-11', [R('Salário', 'Salário', 5000, '2026-11-05')], -20000);
+    expect(r.saldoAnteriorCentavos).toBe(-20000);
+    expect(r.saldoCentavos).toBe(5000);
+    expect(r.taxaPoupanca).toBe(100);
   });
 
   it('histórico atravessa a virada do ano', () => {

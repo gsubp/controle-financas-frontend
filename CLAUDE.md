@@ -50,7 +50,8 @@ Não há testes de tela: fluxos são conferidos no navegador, inclusive em 390 p
   Erros do Supabase viram `ErroDados` com mensagem em português (`src/lib/erros.ts`), que traduz os **nomes das
   constraints** do banco — renomear uma constraint lá quebra a mensagem aqui.
 - **Resumo** (`src/lib/resumo.ts`): `montarResumo` é função pura (porte da API v1, mesmos testes); `carregarResumo`
-  busca a janela de 6 meses e chama ela.
+  busca a janela de 6 meses e, em paralelo, o saldo de tudo antes do mês (`rpc('saldo_antes')`, função do banco), e
+  chama ela. O cartão "Saldo" mostra saldo anterior + resultado do mês; os demais números são só do mês.
 - **Formulário de lançamento** envia por `onSubmit` (sem `<form action>`, que no React 19 reinicia o form e fazia o
   `<select>` de categoria voltar ao padrão) e barra clique duplo com `useRef`.
 - **Contrato espelhado do banco**: `Lancamento`, `Resumo` e `CATEGORIAS` (`src/lib/tipos.ts`) usam os mesmos nomes de
